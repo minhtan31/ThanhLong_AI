@@ -7,10 +7,12 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import ImageSearchIcon from "@mui/icons-material/ImageSearch";
 import PhotoCameraBackIcon from "@mui/icons-material/PhotoCameraBack";
 import AddPhotoAlternateIcon from "@mui/icons-material/AddPhotoAlternate";
+import type { DetectionHistoryItem } from "../types/prediction";
 
 interface ImageUploaderProps {
   selectedFile: File | null;
   previewUrl: string | null;
+  savedUpload?: Pick<DetectionHistoryItem, "fileName" | "fileSize"> | null;
   isLoading: boolean;
   onFileSelect: (file: File) => void;
   onClear: () => void;
@@ -24,6 +26,7 @@ const MAX_SIZE = 10 * 1024 * 1024;
 const ImageUploader = ({
   selectedFile,
   previewUrl,
+  savedUpload,
   isLoading,
   onFileSelect,
   onClear,
@@ -33,15 +36,19 @@ const ImageUploader = ({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const theme = useTheme();
   const [isDragging, setIsDragging] = useState(false);
+  const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
+  const showPreview = previewUrl && previewUrl !== failedPreviewUrl;
+  const fileName = selectedFile?.name ?? savedUpload?.fileName;
+  const fileSize = selectedFile?.size ?? savedUpload?.fileSize;
 
   const validateAndSelectFile = (file: File) => {
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      onError("Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.");
+      onError("Chỉ hỗ trợ ảnh JPG, PNG và WEBP.");
       return;
     }
 
     if (file.size > MAX_SIZE) {
-      onError("Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 10MB.");
+      onError("Ảnh quá lớn. Vui lòng chọn tệp có dung lượng dưới 10 MB.");
       return;
     }
 
@@ -111,9 +118,9 @@ const ImageUploader = ({
             </Box>
 
             <Box>
-              <Typography variant="h5">Upload ảnh thanh long</Typography>
+              <Typography variant="h5">Tải ảnh lên</Typography>
               <Typography color="text.secondary">
-                Chọn ảnh để mô hình YOLO11s phân tích.
+                Chọn ảnh thanh long để kiểm tra chất lượng.
               </Typography>
             </Box>
           </Stack>
@@ -127,7 +134,7 @@ const ImageUploader = ({
             onDrop={handleDrop}
             onClick={handleChooseFile}
             sx={{
-              minHeight: previewUrl ? 380 : 310,
+              minHeight: previewUrl ? 340 : 285,
               borderRadius: 5,
               border: `2px dashed ${
                 isDragging
@@ -167,19 +174,24 @@ const ImageUploader = ({
               onChange={handleInputChange}
             />
 
-            {previewUrl ? (
+            {showPreview ? (
               <Box
                 component="img"
                 src={previewUrl}
-                alt="Preview"
+                alt={savedUpload ? "Ảnh đã tải lên" : "Ảnh xem trước"}
+                onError={() => setFailedPreviewUrl(previewUrl)}
                 sx={{
                   width: "100%",
                   height: "100%",
                   maxHeight: 450,
                   objectFit: "contain",
-                  p: 1.5,
+                  p: 1,
                 }}
               />
+            ) : savedUpload ? (
+              <Alert severity="warning" sx={{ m: 2 }}>
+                Không thể mở ảnh đã tải lên.
+              </Alert>
             ) : (
               <Stack spacing={2} sx={{ px: 3, textAlign: "center", alignItems: "center" }}>
                 <Box
@@ -201,9 +213,9 @@ const ImageUploader = ({
                 </Box>
 
                 <Box>
-                  <Typography variant="h6">Kéo thả ảnh vào đây</Typography>
+                  <Typography variant="h6">Thả ảnh vào đây</Typography>
                   <Typography color="text.secondary">
-                    hoặc bấm để chọn ảnh từ máy tính
+                    hoặc chọn tệp từ thiết bị của bạn
                   </Typography>
                 </Box>
 
@@ -221,7 +233,7 @@ const ImageUploader = ({
             )}
           </Box>
 
-          {selectedFile ? (
+          {fileName && fileSize !== undefined ? (
             <Box
               sx={{
                 p: 2,
@@ -231,18 +243,18 @@ const ImageUploader = ({
               }}
             >
               <Typography variant="body2" color="text.secondary">
-                Ảnh đã chọn
+                {savedUpload ? "Ảnh từ lịch sử" : "Ảnh đã chọn"}
               </Typography>
-              <Typography sx={{ fontWeight: 900 }} noWrap>
-                {selectedFile.name}
+              <Typography sx={{ fontWeight: 700 }} noWrap>
+                {fileName}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                {(fileSize / 1024 / 1024).toFixed(2)} MB
               </Typography>
             </Box>
           ) : (
             <Alert severity="info" icon={<ImageSearchIcon />}>
-              Nên chọn ảnh rõ nét, đủ sáng, quả thanh long không bị che khuất quá nhiều.
+              Để có kết quả tốt, hãy dùng ảnh rõ nét, đủ sáng và ít bị che khuất.
             </Alert>
           )}
 

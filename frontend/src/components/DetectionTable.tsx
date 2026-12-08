@@ -57,6 +57,12 @@ const getProgressColor = (className: DragonFruitClassName) => {
   return "primary";
 };
 
+const getClassLabel = (className: DragonFruitClassName) => {
+  if (className === "defective") return "Hư / lỗi";
+  if (className === "fresh") return "Tươi";
+  return "Non";
+};
+
 const DetectionTable = ({ detections }: DetectionTableProps) => {
   const theme = useTheme();
 
@@ -76,7 +82,7 @@ const DetectionTable = ({ detections }: DetectionTableProps) => {
           </Box>
 
           <Chip
-            label={`${detections.length} detections`}
+            label={`${detections.length} đối tượng`}
             color="primary"
             variant="outlined"
           />
@@ -96,7 +102,7 @@ const DetectionTable = ({ detections }: DetectionTableProps) => {
               Không có đối tượng nào được phát hiện
             </Typography>
             <Typography color="text.secondary">
-              Bạn có thể thử ảnh rõ hơn hoặc giảm ngưỡng confidence ở backend nếu cần.
+              Bạn có thể thử ảnh rõ hơn hoặc điều chỉnh ngưỡng độ tin cậy ở máy chủ nếu cần.
             </Typography>
           </Box>
         ) : (
@@ -111,10 +117,10 @@ const DetectionTable = ({ detections }: DetectionTableProps) => {
               <TableHead>
                 <TableRow>
                   <TableCell width={64}>#</TableCell>
-                  <TableCell>Class</TableCell>
+                  <TableCell>Phân loại</TableCell>
                   <TableCell>Nhãn</TableCell>
-                  <TableCell width={220}>Confidence</TableCell>
-                  <TableCell>Bounding Box</TableCell>
+                  <TableCell width={220}>Độ tin cậy</TableCell>
+                  <TableCell>Khung tọa độ</TableCell>
                 </TableRow>
               </TableHead>
 
@@ -131,7 +137,7 @@ const DetectionTable = ({ detections }: DetectionTableProps) => {
                           placeItems: "center",
                           bgcolor: alpha(theme.palette.primary.main, 0.10),
                           color: "primary.main",
-                          fontWeight: 900,
+                          fontWeight: 700,
                         }}
                       >
                         {index + 1}
@@ -140,14 +146,14 @@ const DetectionTable = ({ detections }: DetectionTableProps) => {
 
                     <TableCell>
                       <Chip
-                        label={`${item.emoji} ${item.class_name}`}
+                        label={`${item.emoji} ${getClassLabel(item.class_name)}`}
                         color={getChipColor(item.class_name)}
                         size="small"
                       />
                     </TableCell>
 
                     <TableCell>
-                          <Typography sx={{ fontWeight: 900 }}>
+                          <Typography sx={{ fontWeight: 700 }}>
                             {item.label_vi}
                           </Typography>
                       <Typography variant="body2" color="text.secondary">
@@ -157,7 +163,7 @@ const DetectionTable = ({ detections }: DetectionTableProps) => {
 
                     <TableCell>
                       <Stack spacing={0.8}>
-                        <Typography sx={{ fontWeight: 900 }}>
+                        <Typography sx={{ fontWeight: 700 }}>
                           {item.confidence_percent.toFixed(2)}%
                         </Typography>
 

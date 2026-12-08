@@ -13,6 +13,7 @@ from ultralytics import YOLO
 import cv2
 import numpy as np
 import os
+import re
 import uuid
 import time
 import base64
@@ -71,17 +72,17 @@ CLASS_INFO = {
     "defective": {
         "label_vi": "Thanh long hư/lỗi",
         "emoji": "⚠️",
-        "color": (0, 0, 255)  # đỏ - BGR
+        "color": (68, 68, 239)  # #EF4444 - BGR
     },
     "fresh": {
         "label_vi": "Thanh long tươi",
         "emoji": "✅",
-        "color": (0, 255, 0)  # xanh lá - BGR
+        "color": (94, 197, 34)  # #22C55E - BGR
     },
     "immature": {
         "label_vi": "Thanh long non",
         "emoji": "🟡",
-        "color": (0, 165, 255)  # cam - BGR
+        "color": (11, 158, 245)  # #F59E0B - BGR
     }
 }
 
@@ -295,19 +296,22 @@ def draw_label(
     """
     Vẽ label có nền phía sau cho dễ nhìn.
     """
+    image_h, image_w = image.shape[:2]
     font = cv2.FONT_HERSHEY_SIMPLEX
-    font_scale = 0.7
-    thickness = 2
+    font_scale = max(0.5, min(0.8, min(image_h, image_w) / 900))
+    thickness = max(1, round(min(image_h, image_w) / 500))
 
     text_size, _ = cv2.getTextSize(text, font, font_scale, thickness)
     text_w, text_h = text_size
 
-    y = max(y, text_h + 10)
+    label_padding = 6
+    x = max(0, min(x, image_w - text_w - label_padding * 2))
+    y = max(y, text_h + label_padding * 2)
 
     cv2.rectangle(
         image,
-        (x, y - text_h - 10),
-        (x + text_w + 10, y),
+        (x, y - text_h - label_padding * 2),
+        (x + text_w + label_padding * 2, y),
         color,
         -1
     )
@@ -315,7 +319,7 @@ def draw_label(
     cv2.putText(
         image,
         text,
-        (x + 5, y - 5),
+        (x + label_padding, y - label_padding),
         font,
         font_scale,
         (255, 255, 255),
@@ -329,7 +333,8 @@ def save_upload_image(img: np.ndarray) -> str:
     """
     filename = f"{uuid.uuid4().hex}.jpg"
     path = os.path.join(UPLOAD_DIR, filename)
-    cv2.imwrite(path, img)
+    if not cv2.imwrite(path, img):
+        raise RuntimeError("Không thể lưu ảnh tải lên.")
     return filename
 
 
@@ -432,13 +437,14 @@ def process_image_sync(
 
         detections.append(detection)
 
-        # Vẽ bounding box
+        # Vẽ bounding box với độ dày thích ứng theo kích thước ảnh.
+        box_thickness = max(2, round(min(img_h, img_w) / 300))
         cv2.rectangle(
             annotated_img,
             (x1, y1),
             (x2, y2),
             color,
-            3
+            box_thickness
         )
 
         text = f"{class_name} {conf:.2f}"
@@ -611,6 +617,18 @@ async def predict_frame(file: UploadFile = File(...)):
             status_code=500,
             detail=f"Lỗi server khi predict frame: {str(e)}"
         )
+
+
+@app.get("/uploads/{filename}")
+async def get_uploaded_image(filename: str):
+    if not re.fullmatch(r"[0-9a-f]{32}\.jpg", filename):
+        raise HTTPException(status_code=404, detail="Không tìm thấy ảnh đã tải lên.")
+
+    file_path = os.path.join(UPLOAD_DIR, filename)
+    if not os.path.isfile(file_path):
+        raise HTTPException(status_code=404, detail="Không tìm thấy ảnh đã tải lên.")
+
+    return FileResponse(path=file_path, media_type="image/jpeg")
 
 
 @app.get("/download/{filename}")

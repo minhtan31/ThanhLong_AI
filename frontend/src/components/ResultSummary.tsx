@@ -23,21 +23,21 @@ const ResultSummary = ({ summary }: ResultSummaryProps) => {
       bg: "linear-gradient(135deg, rgba(15,118,110,0.15), rgba(45,212,191,0.10))",
     },
     {
-      label: "Defective",
+      label: "Hư / lỗi",
       value: summary.defective,
       icon: <WarningAmberIcon />,
       color: theme.palette.error.main,
       bg: "linear-gradient(135deg, rgba(239,68,68,0.16), rgba(254,226,226,0.55))",
     },
     {
-      label: "Fresh",
+      label: "Tươi",
       value: summary.fresh,
       icon: <CheckCircleIcon />,
       color: theme.palette.success.main,
       bg: "linear-gradient(135deg, rgba(34,197,94,0.16), rgba(220,252,231,0.70))",
     },
     {
-      label: "Immature",
+      label: "Non",
       value: summary.immature,
       icon: <EcoIcon />,
       color: theme.palette.warning.main,
@@ -96,7 +96,7 @@ const ResultSummary = ({ summary }: ResultSummaryProps) => {
                   <Typography
                     variant="h4"
                     sx={{
-                      fontWeight: 950,
+                      fontWeight: 800,
                       color: item.color,
                     }}
                   >
@@ -105,7 +105,7 @@ const ResultSummary = ({ summary }: ResultSummaryProps) => {
                 </Stack>
 
                 <Box>
-                  <Typography sx={{ fontWeight: 900 }}>{item.label}</Typography>
+                  <Typography sx={{ fontWeight: 700 }}>{item.label}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     Số lượng phát hiện từ ảnh đầu vào
                   </Typography>

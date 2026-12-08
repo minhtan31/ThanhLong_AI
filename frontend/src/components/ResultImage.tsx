@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Stack, Typography, useTheme } from "@mui/material";
+import { Box, Card, CardContent, Chip, Stack, Typography, useTheme } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import ImageSearchIcon from "@mui/icons-material/ImageSearch";
 import CenterFocusStrongIcon from "@mui/icons-material/CenterFocusStrong";
@@ -9,18 +9,20 @@ interface ResultImageProps {
 
 const ResultImage = ({ imageUrl }: ResultImageProps) => {
   const theme = useTheme();
+  const legend = [
+    { label: "Hư / lỗi", color: theme.palette.error.main },
+    { label: "Tươi", color: theme.palette.success.main },
+    { label: "Non", color: theme.palette.warning.main },
+  ];
 
   return (
     <Card>
       <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
-        <Stack
-          direction="row"
-          sx={{ mb: 2, alignItems: "center", justifyContent: "space-between" }}
-        >
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mb: 2, alignItems: { sm: "center" }, justifyContent: "space-between" }}>
           <Box>
             <Typography variant="h5">Ảnh kết quả nhận diện</Typography>
             <Typography color="text.secondary">
-              Ảnh đã được backend vẽ bounding box sau khi YOLO11s dự đoán.
+              Khung nhận diện được vẽ trực tiếp trên ảnh gốc theo tọa độ YOLO trả về.
             </Typography>
           </Box>
 
@@ -38,6 +40,20 @@ const ResultImage = ({ imageUrl }: ResultImageProps) => {
             <CenterFocusStrongIcon />
           </Box>
         </Stack>
+
+        {imageUrl && (
+          <Stack direction="row" spacing={1} sx={{ mb: 1.5, flexWrap: "wrap", rowGap: 1 }} aria-label="Chú thích màu khung nhận diện">
+            {legend.map((item) => (
+              <Chip
+                key={item.label}
+                size="small"
+                label={item.label}
+                icon={<Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: `${item.color} !important` }} />}
+                sx={{ bgcolor: alpha(item.color, 0.1), color: item.color, border: `1px solid ${alpha(item.color, 0.25)}` }}
+              />
+            ))}
+          </Stack>
+        )}
 
         {imageUrl ? (
           <Box
@@ -103,7 +119,7 @@ const ResultImage = ({ imageUrl }: ResultImageProps) => {
               <Typography variant="h6">Chưa có ảnh kết quả</Typography>
 
               <Typography color="text.secondary" sx={{ maxWidth: 440 }}>
-                Sau khi bạn upload và phân tích ảnh, kết quả nhận diện sẽ hiển thị tại đây.
+                Sau khi bạn tải lên và phân tích ảnh, kết quả nhận diện sẽ hiển thị tại đây.
               </Typography>
             </Stack>
           </Box>

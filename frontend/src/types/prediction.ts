@@ -34,6 +34,17 @@ export interface PredictionResponse {
   uploaded_image: string;
   result_image: string;
 }
+
+export interface DetectionHistoryItem {
+  id: string;
+  createdAt: string;
+  fileName: string;
+  fileSize: number;
+  source?: "camera";
+  result: Pick<PredictionResponse, "summary" | "detections" | "image_url"> &
+    Partial<Pick<PredictionResponse, "uploaded_image">>;
+}
+
 export interface FramePredictionResponse {
   success: boolean;
   summary: PredictionSummary;

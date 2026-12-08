@@ -4,9 +4,9 @@ export const theme = createTheme({
   palette: {
     mode: "light",
     primary: {
-      main: "#0F766E",
-      light: "#2DD4BF",
-      dark: "#064E3B",
+      main: "#E11D48",
+      light: "#FB7185",
+      dark: "#9F1239",
       contrastText: "#FFFFFF",
     },
     secondary: {
@@ -28,62 +28,83 @@ export const theme = createTheme({
       dark: "#15803D",
     },
     background: {
-      default: "#F3FAF7",
+      default: "#F6F8F7",
       paper: "#FFFFFF",
     },
     text: {
       primary: "#0F172A",
       secondary: "#64748B",
     },
-    divider: "rgba(15, 118, 110, 0.12)",
+    divider: "rgba(15, 23, 42, 0.09)",
   },
   shape: {
     borderRadius: 16,
   },
   typography: {
     fontFamily: [
-      "Inter",
-      "Roboto",
+      '"Be Vietnam Pro"',
+      '"Segoe UI"',
       "Arial",
       "sans-serif",
     ].join(","),
+    fontSize: 15,
     h3: {
-      fontWeight: 900,
-      letterSpacing: "-0.045em",
-    },
-    h4: {
-      fontWeight: 900,
+      fontWeight: 800,
+      lineHeight: 1.14,
       letterSpacing: "-0.035em",
     },
-    h5: {
+    h4: {
       fontWeight: 800,
-      letterSpacing: "-0.02em",
+      lineHeight: 1.18,
+      letterSpacing: "-0.03em",
+    },
+    h5: {
+      fontWeight: 700,
+      lineHeight: 1.28,
+      letterSpacing: "-0.018em",
     },
     h6: {
-      fontWeight: 800,
+      fontWeight: 700,
+      lineHeight: 1.35,
+      letterSpacing: "-0.012em",
+    },
+    body1: {
+      fontSize: "1rem",
+      lineHeight: 1.7,
+    },
+    body2: {
+      fontSize: "0.9rem",
+      lineHeight: 1.65,
+    },
+    overline: {
+      fontSize: "0.74rem",
+      lineHeight: 1.6,
+      fontWeight: 700,
+      letterSpacing: "0.12em",
     },
     button: {
       textTransform: "none",
-      fontWeight: 800,
+      fontWeight: 700,
+      letterSpacing: "-0.01em",
     },
   },
   components: {
     MuiCssBaseline: {
       styleOverrides: {
         body: {
-          backgroundColor: "#F3FAF7",
+          backgroundColor: "#F6F8F7",
+          fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
         },
       },
     },
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 22,
-          border: "1px solid rgba(15, 118, 110, 0.10)",
-          boxShadow: "0 20px 60px rgba(15, 23, 42, 0.08)",
-          backgroundImage:
-            "linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.90))",
-          backdropFilter: "blur(12px)",
+          borderRadius: 20,
+          border: "1px solid rgba(15, 23, 42, 0.075)",
+          boxShadow: "0 16px 45px rgba(15, 23, 42, 0.065)",
+          backgroundImage: "none",
+          backgroundColor: "rgba(255,255,255,0.96)",
         },
       },
     },
@@ -92,13 +113,14 @@ export const theme = createTheme({
         root: {
           borderRadius: 14,
           padding: "11px 20px",
+          lineHeight: 1.4,
         },
         contained: {
-          background: "linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)",
-          boxShadow: `0 14px 28px ${alpha("#0F766E", 0.24)}`,
+          background: "#E11D48",
+          boxShadow: `0 14px 28px ${alpha("#E11D48", 0.24)}`,
           "&:hover": {
-            background: "linear-gradient(135deg, #0B5F59 0%, #0F9F92 100%)",
-            boxShadow: `0 18px 34px ${alpha("#0F766E", 0.30)}`,
+            background: "#BE123C",
+            boxShadow: `0 18px 34px ${alpha("#E11D48", 0.30)}`,
           },
         },
         outlined: {
@@ -112,7 +134,7 @@ export const theme = createTheme({
     MuiChip: {
       styleOverrides: {
         root: {
-          fontWeight: 800,
+          fontWeight: 700,
           borderRadius: 12,
         },
       },
@@ -120,10 +142,10 @@ export const theme = createTheme({
     MuiTableCell: {
       styleOverrides: {
         head: {
-          fontWeight: 900,
+          fontWeight: 700,
           color: "#0F172A",
-          backgroundColor: "#ECFDF5",
-          borderBottom: "1px solid rgba(15, 118, 110, 0.14)",
+          backgroundColor: "#F5F8F7",
+          borderBottom: "1px solid rgba(15, 23, 42, 0.09)",
         },
         body: {
           borderBottom: "1px solid rgba(15, 118, 110, 0.08)",

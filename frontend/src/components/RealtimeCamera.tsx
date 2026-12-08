@@ -28,12 +28,13 @@ import CenterFocusStrongOutlinedIcon from "@mui/icons-material/CenterFocusStrong
 import SpeedOutlinedIcon from "@mui/icons-material/SpeedOutlined";
 import RestartAltOutlinedIcon from "@mui/icons-material/RestartAltOutlined";
 
-import axiosClient from "../api/axiosClient";
+import axiosClient, { resolveResultImageUrl } from "../api/axiosClient";
 
 import ResultSummary from "./ResultSummary";
 import DetectionTable from "./DetectionTable";
 
 import type {
+  DetectionHistoryItem,
   DetectionItem,
   FramePredictionResponse,
   PredictionSummary,
@@ -80,19 +81,19 @@ const getCameraErrorMessage = (
 ): string => {
   if (error instanceof DOMException) {
     if (error.name === "NotAllowedError") {
-      return "Bạn chưa cấp quyền sử dụng camera. Hãy chọn Cho phép trên trình duyệt.";
+      return "Quyền truy cập camera đã bị từ chối. Hãy cấp quyền trong trình duyệt rồi thử lại.";
     }
 
     if (error.name === "NotFoundError") {
-      return "Không tìm thấy camera trên thiết bị.";
+      return "Không tìm thấy camera trên thiết bị này.";
     }
 
     if (error.name === "NotReadableError") {
-      return "Camera đang được ứng dụng khác sử dụng.";
+      return "Camera đang được một ứng dụng khác sử dụng.";
     }
 
     if (error.name === "OverconstrainedError") {
-      return "Camera không đáp ứng được cấu hình yêu cầu.";
+      return "Camera không hỗ trợ cấu hình được yêu cầu.";
     }
   }
 
@@ -100,11 +101,16 @@ const getCameraErrorMessage = (
     return error.message;
   }
 
-  return "Không thể mở camera.";
+  return "Không thể khởi động camera.";
 };
 
 
-const RealtimeCamera = () => {
+interface RealtimeCameraProps {
+  onSaveResult: (item: DetectionHistoryItem) => void;
+  savedResult?: DetectionHistoryItem["result"];
+}
+
+const RealtimeCamera = ({ onSaveResult, savedResult }: RealtimeCameraProps) => {
   const theme = useTheme();
 
   const videoRef =
@@ -119,11 +125,8 @@ const RealtimeCamera = () => {
   const timerRef =
     useRef<number | null>(null);
 
-  const cameraRunningRef =
-    useRef(false);
-
-  const requestPendingRef =
-    useRef(false);
+  const sessionRef = useRef<AbortController | null>(null);
+  const latestDetectionRef = useRef<Omit<DetectionHistoryItem, "id"> | null>(null);
 
   const [isCameraOn, setIsCameraOn] =
     useState(false);
@@ -132,13 +135,13 @@ const RealtimeCamera = () => {
     useState(false);
 
   const [processedFrame, setProcessedFrame] =
-    useState<string | null>(null);
+    useState<string | null>(() => savedResult ? resolveResultImageUrl(savedResult.image_url) : null);
 
   const [summary, setSummary] =
-    useState<PredictionSummary>(EMPTY_SUMMARY);
+    useState<PredictionSummary>(savedResult?.summary ?? EMPTY_SUMMARY);
 
   const [detections, setDetections] =
-    useState<DetectionItem[]>([]);
+    useState<DetectionItem[]>(savedResult?.detections ?? []);
 
   const [latency, setLatency] =
     useState<number | null>(null);
@@ -148,8 +151,9 @@ const RealtimeCamera = () => {
 
 
   const stopCamera = useCallback(() => {
-    cameraRunningRef.current = false;
-    requestPendingRef.current = false;
+    sessionRef.current?.abort();
+    sessionRef.current = null;
+    latestDetectionRef.current = null;
 
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
@@ -174,16 +178,19 @@ const RealtimeCamera = () => {
     setIsProcessing(false);
   }, []);
 
+  const stopAndSave = () => {
+    const snapshot = latestDetectionRef.current;
+    stopCamera();
+    if (snapshot) {
+      onSaveResult({
+        ...snapshot,
+        id: `${Date.now()}-${crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)}`,
+      });
+    }
+  };
 
   const captureAndPredict =
-    useCallback(async () => {
-      if (
-        !cameraRunningRef.current ||
-        requestPendingRef.current
-      ) {
-        return;
-      }
-
+    useCallback(async (signal: AbortSignal) => {
       const video = videoRef.current;
       const canvas = canvasRef.current;
 
@@ -200,7 +207,6 @@ const RealtimeCamera = () => {
         return;
       }
 
-      requestPendingRef.current = true;
       setIsProcessing(true);
 
       try {
@@ -225,10 +231,11 @@ const RealtimeCamera = () => {
 
         if (!context) {
           throw new Error(
-            "Trình duyệt không hỗ trợ xử lý canvas.",
+            "Trình duyệt này không hỗ trợ xử lý khung vẽ.",
           );
         }
 
+        const capturedAt = new Date().toISOString();
         context.drawImage(
           video,
           0,
@@ -239,6 +246,7 @@ const RealtimeCamera = () => {
 
         const frameBlob =
           await canvasToBlob(canvas);
+        if (signal.aborted) return;
 
         const formData = new FormData();
 
@@ -254,11 +262,12 @@ const RealtimeCamera = () => {
           await axiosClient.post<FramePredictionResponse>(
             "/predict/frame",
             formData,
+            { signal },
           );
 
         const endTime = performance.now();
 
-        if (!cameraRunningRef.current) {
+        if (signal.aborted) {
           return;
         }
 
@@ -266,6 +275,20 @@ const RealtimeCamera = () => {
           response.data.frame_base64.startsWith("data:")
             ? response.data.frame_base64
             : `data:image/jpeg;base64,${response.data.frame_base64}`;
+
+        if (response.data.success && response.data.summary.total > 0) {
+          latestDetectionRef.current = {
+            source: "camera",
+            fileName: "Khung hình camera",
+            fileSize: frameBlob.size,
+            createdAt: capturedAt,
+            result: {
+              image_url: base64Image,
+              summary: response.data.summary,
+              detections: response.data.detections,
+            },
+          };
+        }
 
         setProcessedFrame(base64Image);
         setSummary(response.data.summary);
@@ -277,31 +300,31 @@ const RealtimeCamera = () => {
 
         setErrorMessage(null);
       } catch (error) {
+        if (signal.aborted) return;
         console.error(
           "Realtime prediction error:",
           error,
         );
 
         setErrorMessage(
-          "Không thể gửi khung hình đến FastAPI. Hãy kiểm tra backend và endpoint /predict/frame.",
+          "Không thể gửi khung hình đến FastAPI. Hãy kiểm tra máy chủ và endpoint /predict/frame.",
         );
       } finally {
-        requestPendingRef.current = false;
-        setIsProcessing(false);
+        if (!signal.aborted) setIsProcessing(false);
       }
     }, []);
 
 
   const startPredictionLoop =
-    useCallback(() => {
+    useCallback((signal: AbortSignal) => {
       const runLoop = async () => {
-        if (!cameraRunningRef.current) {
+        if (signal.aborted) {
           return;
         }
 
-        await captureAndPredict();
+        await captureAndPredict(signal);
 
-        if (cameraRunningRef.current) {
+        if (!signal.aborted) {
           timerRef.current =
             window.setTimeout(
               () => {
@@ -317,6 +340,7 @@ const RealtimeCamera = () => {
 
 
   const startCamera = async () => {
+    if (sessionRef.current) return;
     setErrorMessage(null);
 
     if (
@@ -324,14 +348,15 @@ const RealtimeCamera = () => {
       !navigator.mediaDevices.getUserMedia
     ) {
       setErrorMessage(
-        "Trình duyệt hiện tại không hỗ trợ camera.",
+        "Trình duyệt này không hỗ trợ truy cập camera.",
       );
       return;
     }
 
-    try {
-      stopCamera();
+    const session = new AbortController();
+    sessionRef.current = session;
 
+    try {
       const stream =
         await navigator.mediaDevices.getUserMedia({
           audio: false,
@@ -351,6 +376,11 @@ const RealtimeCamera = () => {
           },
         });
 
+      if (session.signal.aborted) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
       const video = videoRef.current;
 
       if (!video) {
@@ -361,7 +391,7 @@ const RealtimeCamera = () => {
           });
 
         throw new Error(
-          "Không tìm thấy vùng hiển thị camera.",
+          "Không tìm thấy khu vực xem trước camera.",
         );
       }
 
@@ -369,8 +399,7 @@ const RealtimeCamera = () => {
       video.srcObject = stream;
 
       await video.play();
-
-      cameraRunningRef.current = true;
+      if (session.signal.aborted) return;
 
       setIsCameraOn(true);
       setProcessedFrame(null);
@@ -378,8 +407,9 @@ const RealtimeCamera = () => {
       setDetections([]);
       setLatency(null);
 
-      startPredictionLoop();
+      startPredictionLoop(session.signal);
     } catch (error) {
+      if (session.signal.aborted) return;
       stopCamera();
 
       setErrorMessage(
@@ -449,11 +479,11 @@ const RealtimeCamera = () => {
 
                 <Box>
                   <Typography variant="h5">
-                    Camera nhận diện trực tiếp
+                    Kiểm tra bằng camera trực tiếp
                   </Typography>
 
                   <Typography color="text.secondary">
-                    Đưa quả thanh long vào camera để nhận diện.
+                    Đặt quả thanh long rõ ràng bên trong khung hình.
                   </Typography>
                 </Box>
               </Stack>
@@ -473,7 +503,7 @@ const RealtimeCamera = () => {
                   label={
                     isCameraOn
                       ? "Camera đang hoạt động"
-                      : "Camera đang tắt"
+                      : "Camera đã tắt"
                   }
                 />
 
@@ -487,7 +517,7 @@ const RealtimeCamera = () => {
                         color="inherit"
                       />
                     }
-                    label="Đang nhận diện"
+                    label="Đang phân tích"
                   />
                 )}
 
@@ -522,7 +552,7 @@ const RealtimeCamera = () => {
             >
               <Box>
                 <Typography sx={{ fontWeight: 800, mb: 1 }}>
-                  Camera gốc
+                  Hình ảnh camera
                 </Typography>
 
                 <Box
@@ -573,14 +603,14 @@ const RealtimeCamera = () => {
                       />
 
                       <Typography color="inherit" sx={{ fontWeight: 800 }}>
-                        Camera chưa được mở
+                        Camera đang tắt
                       </Typography>
 
                       <Typography
                         variant="body2"
                         color="inherit"
                       >
-                        Bấm Mở camera và cấp quyền truy cập.
+                        Hãy bật camera và cấp quyền truy cập cho trình duyệt.
                       </Typography>
                     </Stack>
                   )}
@@ -642,7 +672,7 @@ const RealtimeCamera = () => {
                         variant="body2"
                         color="inherit"
                       >
-                        Bounding box sẽ được cập nhật tại đây.
+                        Khung nhận diện sẽ được cập nhật tại đây.
                       </Typography>
                     </Stack>
                   )}
@@ -676,7 +706,7 @@ const RealtimeCamera = () => {
                 }}
                 disabled={isCameraOn}
               >
-                Mở camera
+                Bật camera
               </Button>
 
               <Button
@@ -685,10 +715,10 @@ const RealtimeCamera = () => {
                 startIcon={
                   <StopCircleOutlinedIcon />
                 }
-                onClick={stopCamera}
+                onClick={stopAndSave}
                 disabled={!isCameraOn}
               >
-                Dừng camera
+                Tắt camera
               </Button>
 
               <Button

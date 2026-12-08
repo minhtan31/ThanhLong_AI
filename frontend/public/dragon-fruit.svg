@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="fruit" x1="18" x2="47" y1="15" y2="54" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff6b91"/>
+      <stop offset="1" stop-color="#d91655"/>
+    </linearGradient>
+  </defs>
+  <path fill="#42a85a" d="M28 22 12 13l6 17-10 3 17 5zm8 0 16-9-6 17 10 3-17 5zM30 20 32 5l8 15 9-4-6 17H21L16 20l10 4z"/>
+  <path fill="url(#fruit)" stroke="#a90e43" stroke-width="2" d="M32 19c-12 0-22 10-22 23a21 21 0 0 0 44 0C54 29 44 19 32 19Z"/>
+  <g fill="#fff3e8">
+    <ellipse cx="23" cy="34" rx="1.5" ry="2.2" transform="rotate(-28 23 34)"/>
+    <ellipse cx="33" cy="30" rx="1.5" ry="2.2" transform="rotate(12 33 30)"/>
+    <ellipse cx="42" cy="37" rx="1.5" ry="2.2" transform="rotate(28 42 37)"/>
+    <ellipse cx="27" cy="45" rx="1.5" ry="2.2" transform="rotate(18 27 45)"/>
+    <ellipse cx="38" cy="48" rx="1.5" ry="2.2" transform="rotate(-18 38 48)"/>
+  </g>
+</svg>

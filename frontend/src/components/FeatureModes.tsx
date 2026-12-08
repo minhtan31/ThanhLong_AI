@@ -41,11 +41,11 @@ const FeatureModes = ({
       chips: [
         {
           icon: <UploadFileRoundedIcon />,
-          label: "Upload",
+          label: "Tải ảnh",
         },
         {
           icon: <CenterFocusStrongRoundedIcon />,
-          label: "Bounding box",
+          label: "Khung nhận diện",
         },
       ],
     },
